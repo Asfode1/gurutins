@@ -17,7 +17,6 @@ func generateRandomElements(size int) []int {
 		return []int{}
 	}
 	data := make([]int, size)
-	rand.Seed(time.Now().UnixNano())
 	for i := 0; i < size; i++ {
 		data[i] = rand.Int()
 	}
@@ -62,24 +61,34 @@ func maxChunksChannel(data []int) int {
 	}
 
 	// Собираем максимальные значения из каналов
-	finalMax := 0
+	maxValues := make([]int, 0, CHUNKS)
 	for i := 0; i < CHUNKS; i++ {
 		val := <-maxChan
-		if i == 0 || val > finalMax {
-			finalMax = val
-		}
+		maxValues = append(maxValues, val)
 	}
+	
+	// Находим общий максимум
+	finalMax := maximum(maxValues)
 	return finalMax
 }
 
 func main() {
-	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
-	data := generateRandomElements(SIZE)
+    fmt.Printf("Генерируем %d целых положительных чисел\n", SIZE)
+    data := generateRandomElements(SIZE)
 
-	fmt.Printf("Ищем максимальное значение в %d горутин(ы), результат через канал\n", CHUNKS)
-	start := time.Now()
-	max := maxChunksChannel(data)
-	elapsed := time.Since(start).Microseconds()
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d мкс\n", max, elapsed)
+    // Последовательный поиск максимального значения
+    fmt.Println("Ищем максимальное значение в один поток")
+    start := time.Now()
+    max := maximum(data)
+    elapsed := time.Since(start).Microseconds()
+    fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d мкс\n\n", max, elapsed)
+
+    // Параллельный поиск с использованием горутин и слайса
+    fmt.Printf("Ищем максимальное значение в %d потоков\n", CHUNKS)
+    start = time.Now()
+    max = maxChunksChannel(data)
+    elapsed = time.Since(start).Microseconds()
+    fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d мкс\n", max, elapsed)
 }
+
 
